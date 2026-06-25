@@ -486,6 +486,10 @@ async def admin_set_role(user_id: str, body: dict, admin: dict = Depends(get_adm
     target = await db.users.find_one({"_id": user_id})
     if not target:
         raise HTTPException(status_code=404, detail="User not found")
+    if role == "user" and target.get("role") == "admin":
+        admin_count = await db.users.count_documents({"role": "admin"})
+        if admin_count <= 1:
+            raise HTTPException(status_code=400, detail="Cannot demote the last remaining admin")
     await db.users.update_one({"_id": user_id}, {"$set": {"role": role}})
     # keep settings admin_emails in sync
     if role == "admin":
