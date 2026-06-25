@@ -1,0 +1,121 @@
+{
+  "theme_and_archetype": {
+    "theme": "dark",
+    "archetype": "Archetype 4 (Swiss & High-Contrast) combined with Retro-Futurism Surface Strategy (Terminal/NOC Look)",
+    "description": "A serious, trustworthy digital marketplace for technical resellers. Uses high-contrast, terminal-inspired aesthetics with a deep dark background and sharp neon-green accents. Focuses on data density, rapid scannability, and OLED battery efficiency. Avoids soft curves and gradient overload."
+  },
+  "typography": {
+    "strategy": "The 'Tech Brutalist' approach. Highly structured, monospace-heavy, legible.",
+    "fonts": {
+      "headings": {
+        "family": "Azeret Mono",
+        "fallback": "monospace",
+        "classes": "font-mono tracking-tight font-bold"
+      },
+      "body": {
+        "family": "IBM Plex Sans",
+        "fallback": "sans-serif",
+        "classes": "font-sans leading-relaxed text-slate-300"
+      },
+      "data_and_metrics": {
+        "family": "JetBrains Mono",
+        "fallback": "monospace",
+        "classes": "font-mono tracking-tighter"
+      }
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight",
+      "h3": "text-xl sm:text-2xl",
+      "h4": "text-lg sm:text-xl",
+      "body": "text-base mobile:text-sm",
+      "labels_overlines": "text-xs uppercase tracking-[0.2em] text-slate-400"
+    }
+  },
+  "color_palette": {
+    "background": {
+      "base": "bg-[#050505] or bg-black",
+      "surface": "bg-[#0A0A0A] or bg-slate-950",
+      "surface_elevated": "bg-[#121212] or bg-slate-900"
+    },
+    "text": {
+      "primary": "text-white",
+      "secondary": "text-slate-300",
+      "muted": "text-slate-500"
+    },
+    "accent": {
+      "primary": "emerald-500",
+      "primary_hover": "emerald-400",
+      "glow": "drop-shadow-[0_0_8px_rgba(16,185,129,0.5)]"
+    },
+    "status": {
+      "success": "text-emerald-500 border-emerald-500/50",
+      "warning": "text-amber-500 border-amber-500/50",
+      "error": "text-rose-500 border-rose-500/50"
+    },
+    "borders": "border-slate-800 or border-emerald-500/20"
+  },
+  "surface_strategies": {
+    "cards": {
+      "style": "Retro-Futurism (Terminal Look)",
+      "classes": "bg-slate-950 border border-slate-800 rounded-sm shadow-none",
+      "hover": "hover:border-emerald-500/50 transition-colors duration-200"
+    },
+    "buttons": {
+      "primary": "bg-emerald-500 text-black font-bold rounded-sm hover:bg-emerald-400 hover:shadow-[0_0_15px_rgba(16,185,129,0.4)] transition-all",
+      "secondary": "bg-transparent border border-slate-700 text-white rounded-sm hover:border-emerald-500 hover:text-emerald-400 transition-colors"
+    },
+    "headers": {
+      "style": "Crystal Glass variant - sharp bottom border",
+      "classes": "bg-black/80 backdrop-blur-xl border-b border-slate-800 sticky top-0 z-50"
+    },
+    "badges": {
+      "classes": "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-1 rounded-sm text-xs font-mono uppercase tracking-wider"
+    }
+  },
+  "layout_and_spacing": {
+    "general": "Dense, grid-heavy layout for dashboards. Avoid rounded elements; use sharp corners (rounded-sm maximum).",
+    "dashboard_grid": "Grid base: grid-cols-1 md:grid-cols-3 lg:grid-cols-4. Tight gaps (gap-4 or gap-6).",
+    "bento_grid": "For marketing page: grid-cols-1 md:grid-cols-8 lg:grid-cols-12 with wide gaps (gap-8). Mix spans for asymmetry.",
+    "padding": "Containers with borders must use p-6 or p-8 internal padding. Dashboards use p-4 or p-6.",
+    "alignment": "Left-align dense text and data tables. Center only hero headings and primary CTAs."
+  },
+  "components": {
+    "forms": "Use Shadcn customized components. Inputs should have bg-slate-950, border-slate-800, focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-sm.",
+    "tables": "Dense. border-collapse. Subdued header text (text-xs uppercase tracking-wider text-slate-500). Hoverable rows (hover:bg-slate-900).",
+    "modals": "Dark background bg-slate-950, sharp borders border-slate-800.",
+    "otp_display": "Large monospace typography, high contrast. e.g., text-5xl font-mono text-emerald-400 tracking-[0.2em] bg-black p-4 border border-emerald-500/30 rounded-sm text-center."
+  },
+  "icons_and_assets": {
+    "libraries": [
+      "lucide-react (for general UI)",
+      "react-icons/fa or react-icons/si (for brand logos: Telegram, WhatsApp, Facebook, Instagram)",
+      "react-world-flags (for country flags)"
+    ],
+    "installation_commands": [
+      "yarn add react-icons react-world-flags"
+    ],
+    "media": {
+      "hero_background": {
+        "url": "https://images.unsplash.com/photo-1638184984605-af1f05249a56?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODd8MHwxfHNlYXJjaHwzfHxhYnN0cmFjdCUyMGRhcmslMjB0ZWNoJTIwdGV4dHVyZXxlbnwwfHx8fDE3ODIzNzQ1MjZ8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Abstract dark tech tunnel texture for hero background overlay. Use with low opacity (e.g., opacity-20) and a gradient fade to black at the bottom."
+      }
+    }
+  },
+  "motion_and_interactions": {
+    "hover_states": "Interactive elements must shift border color to emerald-500 and text to lighter hue. Avoid scaling (no hover:scale) for a more serious NOC vibe.",
+    "transitions": "Use transition-colors duration-200 ease-in-out.",
+    "loading": "ASCII-style loaders or sharp blinking cursors."
+  },
+  "accessibility_and_testing": {
+    "contrast": "Ensure text over dark backgrounds maintains APCA readability standards. Avoid pure white on pure black to prevent OLED smear; use slate-300 for body.",
+    "testing_attributes": "All interactive elements MUST include data-testid attributes (e.g., data-testid='buy-now-button', data-testid='login-form-submit')."
+  },
+  "specific_page_instructions": {
+    "landing_page": "Hero section with tech background overlay, large bold Azeret Mono heading. Grid of 4 platforms showing stats/availability.",
+    "browse_stock_page": "Filterable grid. Product cards should show Platform Logo, Country Flag, Price (INR/USD), and availability badge. Buttons: 'Buy Now' (Telegram) or 'Buy via Admin' (Others).",
+    "dashboard": "Wallet balances clearly visible in a metrics card. Display the 'bot-link 6-digit code' prominently in a terminal-like block.",
+    "add_funds": "Clear instruction block with a high-contrast 'Contact Admin on Telegram' button linked to @VAULT_Store_admi.",
+    "admin_panel": "Sidebar navigation. Data tables for Stock and Users. Quick actions to mark orders delivered or add funds."
+  }
+}
