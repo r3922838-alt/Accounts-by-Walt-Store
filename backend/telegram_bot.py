@@ -285,9 +285,11 @@ async def do_otp(q, user, order_id):
         [InlineKeyboardButton("🔄 Re-fetch", callback_data=f"otp|{order_id}")],
         [InlineKeyboardButton("⬅️ Main Menu", callback_data="menu")],
     ])
-    if status != 200:
-        detail = res.get("detail") if isinstance(res, dict) else None
-        msg = detail if isinstance(detail, str) else "Could not read OTP yet."
+    if status != 200 or not res.get("success"):
+        msg = res.get("error") if isinstance(res, dict) else None
+        if not msg:
+            detail = res.get("detail") if isinstance(res, dict) else None
+            msg = detail if isinstance(detail, str) else "Could not read OTP yet."
         return await q.edit_message_text(f"⚠️ {msg}", reply_markup=kb)
     await q.edit_message_text(
         f"🔑 *Live Login Code*\n\n`{res['otp_code']}`\n\n_Tap to copy. Re-fetch for a newer code._",

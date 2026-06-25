@@ -139,6 +139,7 @@ function PurchaseModal({ modal, order, buying, onConfirm, onClose }) {
     setFetching(true);
     try {
       const { data } = await api.post(`/orders/${order.id}/otp`);
+      if (!data.success) { toast.error(data.error || "Could not read OTP yet"); return; }
       setOtp(data.otp_code);
       toast.success("OTP fetched");
     } catch (e) {

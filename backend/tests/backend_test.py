@@ -183,13 +183,15 @@ class TestPurchase:
         # Save order id for OTP test
         TestPurchase.tg_order_id = order["id"]
 
-    def test_telegram_otp_fetch_returns_502_on_demo(self, buyer_headers):
-        # The fetch must be reachable but error gracefully per spec
+    def test_telegram_otp_fetch_returns_200_structured_error_on_demo(self, buyer_headers):
+        # New contract: 200 + {success:false, error:...} so the error survives the ingress
         oid = getattr(TestPurchase, "tg_order_id", None)
         assert oid, "Previous telegram purchase test must run first"
         r = requests.post(f"{API}/orders/{oid}/otp", headers=buyer_headers, timeout=30)
-        # 502 expected (graceful error). Body may be empty if ingress intercepts 5xx.
-        assert r.status_code in (200, 502), r.text
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body.get("success") is False
+        assert isinstance(body.get("error"), str) and body["error"]
 
     def test_purchase_instagram_manual_hides_credentials(self, buyer_headers, seed_stock):
         r = requests.post(f"{API}/purchase", headers=buyer_headers,
@@ -449,7 +451,7 @@ class TestOTPGracefulAndTwoFA:
        delivered, then exposed.
     """
 
-    def test_invalid_session_returns_graceful_502_not_500(self, admin_headers, buyer_headers):
+    def test_invalid_session_returns_graceful_200_not_500(self, admin_headers, buyer_headers):
         # Admin adds a telegram stock with totally garbage session string
         a = requests.post(f"{API}/admin/accounts", headers=admin_headers, json={
             "platform": "telegram", "country_code": "Z1", "country_name": "BadLand1",
@@ -472,25 +474,27 @@ class TestOTPGracefulAndTwoFA:
                 f"two_fa_password missing on telegram order: {order}"
             )
 
-            # Hit OTP fetch — MUST be a graceful 502, NOT 500, NOT raw unpack error
+            # Hit OTP fetch — NEW CONTRACT: HTTP 200 + {success:false, error:...}
+            # This survives the Cloudflare ingress (5xx would be masked).
             for _ in range(2):  # repeat to confirm backend stays healthy
                 r = requests.post(f"{API}/orders/{oid}/otp", headers=buyer_headers, timeout=45)
-                assert r.status_code == 502, f"expected 502, got {r.status_code}: {r.text[:200]}"
-                detail = ""
-                try:
-                    detail = (r.json().get("detail") or "")
-                except Exception:
-                    detail = r.text or ""
+                assert r.status_code == 200, f"expected 200, got {r.status_code}: {r.text[:200]}"
+                # Body MUST be valid JSON (not a Cloudflare HTML page)
+                ctype = r.headers.get("content-type", "")
+                assert "application/json" in ctype, f"non-JSON response (ingress page?): {ctype} body={r.text[:200]}"
+                body = r.json()
+                assert body.get("success") is False, f"expected success=false, got {body}"
+                error = body.get("error") or ""
+                assert isinstance(error, str) and error, "error must be non-empty string"
                 # Must NOT leak the pyrogram unpack crash internals
-                lower = detail.lower()
+                lower = error.lower()
                 for bad in ("unpack", "buffer", "bytes"):
                     assert bad not in lower, (
-                        f"Internal exception text leaked ({bad!r}) into response: {detail}"
+                        f"Internal exception text leaked ({bad!r}) into response: {error}"
                     )
-                # Should be human-readable, the clean fix-message
-                assert detail, "detail should not be empty"
-                assert "Could not open this session (invalid or expired session string)." in detail, (
-                    f"expected clean fix message, got: {detail}"
+                # Should be the clean fix-message
+                assert error == "Could not open this session (invalid or expired session string).", (
+                    f"expected clean fix message, got: {error}"
                 )
 
             # Health check: API still responsive
@@ -499,8 +503,8 @@ class TestOTPGracefulAndTwoFA:
         finally:
             requests.delete(f"{API}/admin/accounts/{aid}", headers=admin_headers, timeout=15)
 
-    def test_telethon_short_session_returns_graceful_502(self, admin_headers, buyer_headers):
-        # Telethon-looking but truncated/invalid string (no panic, graceful 502)
+    def test_telethon_short_session_returns_graceful_200(self, admin_headers, buyer_headers):
+        # Telethon-looking but truncated/invalid string (no panic, graceful 200+success:false)
         a = requests.post(f"{API}/admin/accounts", headers=admin_headers, json={
             "platform": "telegram", "country_code": "Z2", "country_name": "BadLand2",
             "price_inr": 1.0, "phone_number": "+99900000002",
@@ -515,17 +519,16 @@ class TestOTPGracefulAndTwoFA:
             assert p.status_code == 200, p.text
             oid = p.json()["order"]["id"]
             r = requests.post(f"{API}/orders/{oid}/otp", headers=buyer_headers, timeout=45)
-            assert r.status_code == 502, f"expected 502, got {r.status_code}: {r.text[:200]}"
-            detail = ""
-            try:
-                detail = r.json().get("detail") or ""
-            except Exception:
-                detail = r.text or ""
-            lower = detail.lower()
+            assert r.status_code == 200, f"expected 200, got {r.status_code}: {r.text[:200]}"
+            assert "application/json" in r.headers.get("content-type", "")
+            body = r.json()
+            assert body.get("success") is False
+            error = body.get("error") or ""
+            lower = error.lower()
             for bad in ("unpack", "buffer", "bytes"):
-                assert bad not in lower, f"Internal exception text leaked ({bad!r}): {detail}"
-            assert "Could not open this session (invalid or expired session string)." in detail, (
-                f"expected clean fix message, got: {detail}"
+                assert bad not in lower, f"Internal exception text leaked ({bad!r}): {error}"
+            assert error == "Could not open this session (invalid or expired session string).", (
+                f"expected clean fix message, got: {error}"
             )
         finally:
             requests.delete(f"{API}/admin/accounts/{aid}", headers=admin_headers, timeout=15)

@@ -359,11 +359,13 @@ async def get_order_otp(order_id: str, user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=400, detail="OTP fetch is only for Telegram accounts")
     result, err = await fetch_login_code(order.get("session_string", ""))
     if err:
-        raise HTTPException(status_code=502, detail=err)
+        # Return 200 with a structured error so the message reaches the client
+        # (5xx responses get masked by the ingress with a generic gateway page).
+        return {"success": False, "error": err}
     await db.orders.update_one(
         {"_id": order_id}, {"$set": {"otp_code": result["code"], "status": "delivered"}}
     )
-    return {"otp_code": result["code"], "message": result.get("message")}
+    return {"success": True, "otp_code": result["code"], "message": result.get("message")}
 
 
 # ----------------------------------------------------------------------------

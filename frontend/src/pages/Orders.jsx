@@ -21,6 +21,7 @@ export default function Orders() {
     setFetching(id);
     try {
       const { data } = await api.post(`/orders/${id}/otp`);
+      if (!data.success) { toast.error(data.error || "Could not read OTP yet"); return; }
       setOtps((o) => ({ ...o, [id]: data.otp_code }));
       toast.success("OTP fetched");
     } catch (e) {
