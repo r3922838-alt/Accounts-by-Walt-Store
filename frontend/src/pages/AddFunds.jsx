@@ -40,7 +40,7 @@ export default function AddFunds() {
             <li>Share your registered email: <code className="text-primary">{user?.email}</code></li>
             <li>Send the amount you want to top up. Admin credits your wallet instantly.</li>
           </ol>
-          <a href={`https://t.me/${handle}`} target="_blank" rel="noreferrer" data-testid="contact-admin-funds" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2">
+          <a href={`https://t.me/${handle}`} target="_blank" rel="noreferrer" data-testid="contact-admin-funds" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors flex items-center justify-center gap-2">
             <MessageCircle className="w-4 h-4" /> Contact {contact}
           </a>
           <button

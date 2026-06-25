@@ -99,7 +99,7 @@ export default function Browse() {
                   <button
                     data-testid={`buy-btn-${it.platform}-${it.country_code}`}
                     onClick={() => setModal(it)}
-                    className={`w-full mt-4 py-2.5 font-bold rounded-sm transition-all flex items-center justify-center gap-2 ${it.method === "instant" ? "bg-primary text-primary-foreground hover:bg-emerald-400" : "border border-slate-700 hover:border-primary hover:text-primary"}`}
+                    className={`w-full mt-4 py-2.5 font-bold rounded-sm transition-all flex items-center justify-center gap-2 ${it.method === "instant" ? "bg-primary text-primary-foreground hover:bg-orange-400" : "border border-slate-700 hover:border-primary hover:text-primary"}`}
                   >
                     {it.method === "instant" ? <><Zap className="w-4 h-4" /> Buy Now</> : <><MessageCircle className="w-4 h-4" /> Buy (Manual)</>}
                   </button>
@@ -165,7 +165,7 @@ function PurchaseModal({ modal, order, buying, onConfirm, onClose }) {
               <Row k="Price" v={`${fmtINR(modal.price_inr)} / ${fmtUSD(modal.price_usd)}`} />
             </div>
             <p className="text-xs text-slate-500 mb-4">Amount will be deducted from your wallet balance.</p>
-            <button onClick={onConfirm} disabled={buying} data-testid="confirm-purchase" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+            <button onClick={onConfirm} disabled={buying} data-testid="confirm-purchase" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
               {buying ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm & Pay"}
             </button>
           </>
@@ -181,7 +181,7 @@ function PurchaseModal({ modal, order, buying, onConfirm, onClose }) {
                 <div className="text-5xl font-data text-primary tracking-[0.2em] bg-black p-4 border border-primary/30 rounded-sm" data-testid="otp-display">{otp}</div>
               </div>
             ) : (
-              <button onClick={fetchOtp} disabled={fetching} data-testid="fetch-otp" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+              <button onClick={fetchOtp} disabled={fetching} data-testid="fetch-otp" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                 {fetching ? <><Loader2 className="w-4 h-4 animate-spin" /> Reading code…</> : <><Zap className="w-4 h-4" /> Get Live OTP</>}
               </button>
             )}
@@ -192,7 +192,7 @@ function PurchaseModal({ modal, order, buying, onConfirm, onClose }) {
             <div className="bg-amber-500/10 border border-amber-500/30 rounded-sm p-4">
               <p className="text-sm text-amber-400">Your order is placed and reserved. Contact admin on Telegram to receive your account credentials.</p>
             </div>
-            <a href="https://t.me/VAULT_Store_admi" target="_blank" rel="noreferrer" data-testid="contact-admin-modal" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2">
+            <a href="https://t.me/VAULT_Store_admi" target="_blank" rel="noreferrer" data-testid="contact-admin-modal" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors flex items-center justify-center gap-2">
               <MessageCircle className="w-4 h-4" /> Contact @VAULT_Store_admi
             </a>
             <Link to="/orders" className="block text-center text-sm text-slate-400 hover:text-primary">View in My Orders →</Link>

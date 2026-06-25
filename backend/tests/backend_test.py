@@ -18,6 +18,8 @@ API = f"{BASE_URL}/api"
 
 ADMIN_EMAIL = "admin@vaultstore.com"
 ADMIN_PASSWORD = "VaultAdmin@2026"
+ADMIN2_EMAIL = "rajthakursonu17@gmail.com"
+ADMIN2_PASSWORD = "thakur8888"
 BUYER_EMAIL = "buyer@test.com"
 BUYER_PASSWORD = "Buyer@123"
 
@@ -355,3 +357,81 @@ class TestAdmin:
         requests.put(f"{API}/admin/settings", headers=admin_headers, json={
             "usd_inr_rate": original.get("usd_inr_rate", 83.0),
         }, timeout=10)
+
+
+# ---------------- New: Second Admin + Role Toggle ----------------
+class TestAdmin2AndRoleToggle:
+    def test_admin2_login_is_admin(self):
+        """Second seeded admin (owner) must log in and have role 'admin'."""
+        r = requests.post(f"{API}/auth/login", json={"email": ADMIN2_EMAIL, "password": ADMIN2_PASSWORD}, timeout=15)
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["user"]["role"] == "admin"
+        assert body["user"]["email"] == ADMIN2_EMAIL.lower()
+        # store for next test
+        TestAdmin2AndRoleToggle.admin2_token = body["token"]
+
+    def test_admin2_can_access_admin_endpoints(self):
+        tok = getattr(TestAdmin2AndRoleToggle, "admin2_token", None)
+        assert tok, "admin2 login must have run"
+        r = requests.get(f"{API}/admin/stats", headers={"Authorization": f"Bearer {tok}"}, timeout=10)
+        assert r.status_code == 200
+
+    def test_non_admin_cannot_call_role_endpoint(self, buyer_headers, buyer_id):
+        """RBAC: regular user must NOT be able to promote anyone."""
+        r = requests.post(f"{API}/admin/users/{buyer_id}/role",
+                          headers=buyer_headers, json={"role": "admin"}, timeout=10)
+        assert r.status_code == 403, r.text
+
+    def test_role_endpoint_requires_auth(self, buyer_id):
+        r = requests.post(f"{API}/admin/users/{buyer_id}/role", json={"role": "admin"}, timeout=10)
+        assert r.status_code == 401
+
+    def test_promote_and_demote_buyer(self, admin_headers, buyer_id):
+        """Admin can promote buyer to admin, then demote back to user.
+        Validate: settings.admin_emails sync + actual role change in /admin/users."""
+        try:
+            # Promote
+            r = requests.post(f"{API}/admin/users/{buyer_id}/role",
+                              headers=admin_headers, json={"role": "admin"}, timeout=10)
+            assert r.status_code == 200, r.text
+            assert r.json()["role"] == "admin"
+
+            # Verify via GET /admin/users
+            lst = requests.get(f"{API}/admin/users", headers=admin_headers, timeout=10)
+            buyer = next(u for u in lst.json()["users"] if u["id"] == buyer_id)
+            assert buyer["role"] == "admin"
+
+            # Verify admin_emails synced
+            s = requests.get(f"{API}/admin/settings", headers=admin_headers, timeout=10)
+            assert BUYER_EMAIL.lower() in [e.lower() for e in s.json().get("admin_emails", [])]
+
+            # Buyer's own /auth/me reflects new role (need fresh login since JWT only has email/sub)
+            bl = requests.post(f"{API}/auth/login", json={"email": BUYER_EMAIL, "password": BUYER_PASSWORD}, timeout=10)
+            assert bl.status_code == 200
+            assert bl.json()["user"]["role"] == "admin"
+
+        finally:
+            # ALWAYS demote back to user so other tests / next runs stay sane
+            d = requests.post(f"{API}/admin/users/{buyer_id}/role",
+                              headers=admin_headers, json={"role": "user"}, timeout=10)
+            assert d.status_code == 200
+            assert d.json()["role"] == "user"
+
+            lst = requests.get(f"{API}/admin/users", headers=admin_headers, timeout=10)
+            buyer = next(u for u in lst.json()["users"] if u["id"] == buyer_id)
+            assert buyer["role"] == "user"
+
+            # admin_emails should no longer contain buyer
+            s = requests.get(f"{API}/admin/settings", headers=admin_headers, timeout=10)
+            assert BUYER_EMAIL.lower() not in [e.lower() for e in s.json().get("admin_emails", [])]
+
+    def test_role_invalid_value_rejected(self, admin_headers, buyer_id):
+        r = requests.post(f"{API}/admin/users/{buyer_id}/role",
+                          headers=admin_headers, json={"role": "superuser"}, timeout=10)
+        assert r.status_code == 400
+
+    def test_role_unknown_user_404(self, admin_headers):
+        r = requests.post(f"{API}/admin/users/no-such-id/role",
+                          headers=admin_headers, json={"role": "user"}, timeout=10)
+        assert r.status_code == 404

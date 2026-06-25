@@ -60,7 +60,7 @@ export function Navbar() {
               <Link to="/login" data-testid="nav-login" className="px-4 py-2 text-sm border border-slate-700 rounded-sm hover:border-primary hover:text-primary transition-colors">
                 Login
               </Link>
-              <Link to="/register" data-testid="nav-register" className="px-4 py-2 text-sm bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors">
+              <Link to="/register" data-testid="nav-register" className="px-4 py-2 text-sm bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors">
                 Sign Up
               </Link>
             </>

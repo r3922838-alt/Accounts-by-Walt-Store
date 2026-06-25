@@ -56,7 +56,7 @@ export default function Auth({ mode }) {
               type="submit"
               disabled={busy}
               data-testid="auth-submit"
-              className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors disabled:opacity-50"
+              className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors disabled:opacity-50"
             >
               {busy ? "..." : isLogin ? "Sign In" : "Create Account"}
             </button>

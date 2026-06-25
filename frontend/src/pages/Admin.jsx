@@ -3,7 +3,7 @@ import Flag from "react-world-flags";
 import { Navbar } from "../components/Navbar";
 import api, { apiError } from "../lib/api";
 import { PLATFORMS, PLATFORM_KEYS, fmtINR } from "../lib/platforms";
-import { LayoutDashboard, Package, Users, ShoppingCart, Settings as SettingsIcon, Plus, Trash2, Ban, CheckCircle, Wallet, X } from "lucide-react";
+import { LayoutDashboard, Package, Users, ShoppingCart, Settings as SettingsIcon, Plus, Trash2, Ban, CheckCircle, Wallet, X, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 const TABS = [
@@ -101,7 +101,7 @@ function StockTab() {
     <div>
       <div className="flex justify-between items-center mb-4">
         <p className="font-data text-sm text-slate-500">{accounts.length} accounts</p>
-        <button onClick={() => setShowForm(true)} data-testid="add-stock-btn" className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors text-sm">
+        <button onClick={() => setShowForm(true)} data-testid="add-stock-btn" className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors text-sm">
           <Plus className="w-4 h-4" /> Add Stock
         </button>
       </div>
@@ -183,7 +183,7 @@ function StockForm({ onClose, onSaved }) {
               <textarea value={f.login_data} onChange={(e) => set("login_data", e.target.value)} data-testid="form-logindata" rows={3} placeholder="username: ... password: ..." className="w-full px-3 py-2 bg-input border border-border rounded-sm font-data text-xs focus:border-primary outline-none" />
             </div>
           )}
-          <button onClick={save} disabled={busy} data-testid="save-stock" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors disabled:opacity-50">
+          <button onClick={save} disabled={busy} data-testid="save-stock" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors disabled:opacity-50">
             {busy ? "Saving…" : "Add to Inventory"}
           </button>
         </div>
@@ -200,6 +200,13 @@ function UsersTab() {
 
   const ban = async (u) => {
     try { await api.post(`/admin/users/${u.id}/ban`, { banned: !u.banned }); toast.success(u.banned ? "Unbanned" : "Banned"); load(); }
+    catch (e) { toast.error(apiError(e)); }
+  };
+
+  const toggleRole = async (u) => {
+    const role = u.role === "admin" ? "user" : "admin";
+    if (!window.confirm(`Make ${u.email} ${role === "admin" ? "an ADMIN" : "a regular user"}?`)) return;
+    try { await api.post(`/admin/users/${u.id}/role`, { role }); toast.success(`Now ${role}`); load(); }
     catch (e) { toast.error(apiError(e)); }
   };
 
@@ -220,7 +227,8 @@ function UsersTab() {
                 <td className="p-3 font-data">{fmtINR(u.wallet_inr)}</td>
                 <td className="p-3">{u.banned ? <span className="text-rose-400 text-xs">banned</span> : <span className="text-primary text-xs">active</span>}</td>
                 <td className="p-3 text-right whitespace-nowrap">
-                  <button onClick={() => setFund(u)} data-testid={`add-funds-${u.id}`} className="text-primary hover:text-emerald-400 mr-3 inline-flex items-center gap-1 text-xs"><Wallet className="w-4 h-4" /> Funds</button>
+                  <button onClick={() => setFund(u)} data-testid={`add-funds-${u.id}`} className="text-primary hover:text-orange-400 mr-3 inline-flex items-center gap-1 text-xs"><Wallet className="w-4 h-4" /> Funds</button>
+                  <button onClick={() => toggleRole(u)} data-testid={`role-${u.id}`} className="text-slate-400 hover:text-primary mr-3 inline-flex items-center gap-1 text-xs"><ShieldCheck className="w-4 h-4" /> {u.role === "admin" ? "Demote" : "Make Admin"}</button>
                   <button onClick={() => ban(u)} data-testid={`ban-${u.id}`} className="text-slate-500 hover:text-rose-400"><Ban className="w-4 h-4" /></button>
                 </td>
               </tr>
@@ -255,7 +263,7 @@ function FundModal({ user, onClose, onSaved }) {
         <p className="font-data text-xs text-slate-500 mb-4">Current: {fmtINR(user.wallet_inr)}</p>
         <Inp label="Amount INR (negative to deduct)" type="number" value={amount} onChange={setAmount} testid="fund-amount" placeholder="1000" />
         <div className="mt-3"><Inp label="Note (optional)" value={note} onChange={setNote} testid="fund-note" placeholder="Top-up via UPI" /></div>
-        <button onClick={save} disabled={busy} data-testid="save-funds" className="w-full mt-4 py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors disabled:opacity-50">{busy ? "Saving…" : "Credit Wallet"}</button>
+        <button onClick={save} disabled={busy} data-testid="save-funds" className="w-full mt-4 py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors disabled:opacity-50">{busy ? "Saving…" : "Credit Wallet"}</button>
       </div>
     </div>
   );
@@ -294,7 +302,7 @@ function OrdersTab() {
               <td className="p-3"><span className={`text-xs px-2 py-0.5 rounded-sm border ${o.status === "delivered" ? "text-primary border-primary/40" : "text-amber-500 border-amber-500/40"}`}>{o.status}</span></td>
               <td className="p-3 text-right">
                 {o.status !== "delivered" && o.method === "manual" && (
-                  <button onClick={() => deliver(o)} data-testid={`deliver-${o.id}`} className="inline-flex items-center gap-1 text-xs text-primary hover:text-emerald-400"><CheckCircle className="w-4 h-4" /> Deliver</button>
+                  <button onClick={() => deliver(o)} data-testid={`deliver-${o.id}`} className="inline-flex items-center gap-1 text-xs text-primary hover:text-orange-400"><CheckCircle className="w-4 h-4" /> Deliver</button>
                 )}
               </td>
             </tr>
@@ -336,7 +344,7 @@ function SettingsTab() {
         <textarea value={emails} onChange={(e) => setEmails(e.target.value)} data-testid="settings-emails" rows={2} className="w-full px-3 py-2 bg-input border border-border rounded-sm font-data text-sm focus:border-primary outline-none" />
         <p className="text-xs text-slate-600 mt-1">Listed users are promoted to admin.</p>
       </div>
-      <button onClick={save} disabled={busy} data-testid="save-settings" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors disabled:opacity-50">{busy ? "Saving…" : "Save Settings"}</button>
+      <button onClick={save} disabled={busy} data-testid="save-settings" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors disabled:opacity-50">{busy ? "Saving…" : "Save Settings"}</button>
     </div>
   );
 }

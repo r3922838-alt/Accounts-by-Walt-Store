@@ -1,0 +1,39 @@
+{
+  "summary": "Iteration 2 — focused regression on the 4 RECENT CHANGES (theme black+orange, second admin owner rajthakursonu17@gmail.com, admin role-toggle endpoint + UI, Pyrogram OTP) plus smoke-check of core buyer flows. Backend: 37/37 pytest tests passing (added 7 new tests for admin2 + role toggle + RBAC + 404/400 edge cases on /api/admin/users/{id}/role). Frontend: admin2 logs in and lands on /admin with Users tab visible, Make Admin/Demote button (data-testid role-<userId>) successfully promotes buyer@test.com to admin and demotes back to user end-to-end via UI, buyer login + browse + orders pages still work. Theme observed: body rgb(6,6,6) + orange primary buttons (matches black+orange spec). Pyrogram OTP on demo session strings returns graceful 502 (NOT 500) — confirmed via test_telegram_otp_fetch_returns_502_on_demo. Buyer role restored to 'user' at end of test as instructed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Optional) Have admin upload real Pyrogram session strings via Admin → Stock to enable live OTP fetch end-to-end. Current demo strings correctly produce 502 per spec.",
+    "(Carry-over from iter 1, low priority) JWT_SECRET / ADMIN_PASSWORD / TELEGRAM_BOT_TOKEN are checked into backend/.env — rotate before production.",
+    "(Carry-over) No login brute-force lockout (5-fail) — spec mentioned but not implemented. Not requested in this iteration."
+  ],
+  "critical_code_review_comments": [
+    "server.py admin_set_role(): correctly syncs settings.admin_emails via $addToSet/$pull. Good. But role check uses raw dict body instead of a Pydantic model — minor consistency issue with rest of API.",
+    "server.py admin_set_role(): does not prevent an admin from demoting themselves or the last remaining admin — could lock the system out if both admins demote each other. Consider a self-demote guard or 'cannot demote last admin' check.",
+    "server.py is still using deprecated @app.on_event('startup'/'shutdown') — should migrate to lifespan context manager (cosmetic).",
+    "Frontend toggleRole() in Admin.jsx uses window.confirm() for the role change — works but not consistent with the rest of the app's shadcn UI. Functional, not a blocker.",
+    "admin_add_funds still allows negative amount_inr (admin debit) — not a bug per se but a guard would be safer.",
+    "Auth still uses 7-day JWT in localStorage (no httpOnly cookies) — XSS risk; acceptable for current scope but flagged."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py"
+  ],
+  "success_rate": {"backend": "100% (37/37)", "frontend": "100% of tested flows"},
+  "test_credentials": "Admin1: admin@vaultstore.com / VaultAdmin@2026 | Admin2 (owner): rajthakursonu17@gmail.com / thakur8888 | Buyer: buyer@test.com / Buyer@123 (pre-credited; restored to role 'user' after tests).",
+  "seed_data_creation": "Tests create TEST_-prefixed accounts (telegram TT, instagram TT, whatsapp WA, facebook FB, expensive ZQ) and delete them in teardown. Role toggle test promotes buyer to admin then demotes back to user in finally-block so state is preserved.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend tests at /app/backend/tests/backend_test.py — run `cd /app && python -m pytest backend/tests/backend_test.py -v`. TestAdmin2AndRoleToggle class covers the new admin2 + /api/admin/users/{id}/role endpoint. Role toggle test ALWAYS demotes buyer back to user in finally-block. Pyrogram OTP on demo sessions returns 502 — expected. Telegram bot is a separate supervisor process — not tested here.",
+  "rca of the issue": "No new bugs in this iteration. All RECENT CHANGES verified working: (1) theme black+orange — confirmed visually, (2) second seeded admin rajthakursonu17@gmail.com / thakur8888 logs in with role=admin, accesses /admin and all admin endpoints, (3) POST /api/admin/users/{id}/role correctly promotes/demotes with settings.admin_emails sync, RBAC 403 for non-admin, 401 unauth, 400 invalid-role, 404 unknown-user — all asserted, (4) Pyrogram OTP fetch returns 502 (not 500) on demo session — asserted. Core flows (buyer login, browse stock, instant telegram purchase awaiting_otp, manual purchase hides credentials, orders list, wallet) — all green."
+}

@@ -46,7 +46,7 @@ export default function Landing() {
               manually by our admin desk.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link to="/register" data-testid="hero-get-started" className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 hover:shadow-[0_0_18px_rgba(16,185,129,0.4)] transition-all">
+              <Link to="/register" data-testid="hero-get-started" className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 hover:shadow-[0_0_18px_rgba(249,115,22,0.45)] transition-all">
                 Get Started <ArrowRight className="w-4 h-4" />
               </Link>
               <Link to="/login" data-testid="hero-login" className="inline-flex items-center gap-2 px-6 py-3 border border-slate-700 rounded-sm hover:border-primary hover:text-primary transition-colors">

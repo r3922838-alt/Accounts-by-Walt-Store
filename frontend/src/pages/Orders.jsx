@@ -77,7 +77,7 @@ export default function Orders() {
                           <span className="font-data text-2xl text-primary tracking-[0.2em]" data-testid={`otp-${o.id}`}>{otp}</span>
                         </div>
                       ) : null}
-                      <button onClick={() => fetchOtp(o.id)} disabled={fetching === o.id} data-testid={`fetch-otp-${o.id}`} className="w-full mt-3 py-2.5 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-emerald-400 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                      <button onClick={() => fetchOtp(o.id)} disabled={fetching === o.id} data-testid={`fetch-otp-${o.id}`} className="w-full mt-3 py-2.5 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                         {fetching === o.id ? <><Loader2 className="w-4 h-4 animate-spin" /> Reading…</> : <><Zap className="w-4 h-4" /> {otp ? "Re-fetch OTP" : "Get Live OTP"}</>}
                       </button>
                     </div>

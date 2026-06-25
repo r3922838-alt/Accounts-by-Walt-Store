@@ -114,11 +114,14 @@ async def get_admin_user(request: Request) -> dict:
 async def get_settings() -> dict:
     s = await db.settings.find_one({"_id": "global"})
     if not s:
+        admins = [os.environ.get("ADMIN_EMAIL", "admin@vaultstore.com")]
+        if os.environ.get("ADMIN2_EMAIL"):
+            admins.append(os.environ["ADMIN2_EMAIL"])
         s = {
             "_id": "global",
             "admin_contact": os.environ.get("ADMIN_CONTACT", "@VAULT_Store_admi"),
             "usd_inr_rate": 83.0,
-            "admin_emails": [os.environ.get("ADMIN_EMAIL", "admin@vaultstore.com")],
+            "admin_emails": [e.lower() for e in admins],
         }
         await db.settings.insert_one(s)
     return s
@@ -475,6 +478,23 @@ async def admin_ban_user(user_id: str, body: dict, admin: dict = Depends(get_adm
     return {"ok": True, "banned": banned}
 
 
+@api.post("/admin/users/{user_id}/role")
+async def admin_set_role(user_id: str, body: dict, admin: dict = Depends(get_admin_user)):
+    role = body.get("role", "user")
+    if role not in ("admin", "user"):
+        raise HTTPException(status_code=400, detail="Invalid role")
+    target = await db.users.find_one({"_id": user_id})
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+    await db.users.update_one({"_id": user_id}, {"$set": {"role": role}})
+    # keep settings admin_emails in sync
+    if role == "admin":
+        await db.settings.update_one({"_id": "global"}, {"$addToSet": {"admin_emails": target["email"]}})
+    else:
+        await db.settings.update_one({"_id": "global"}, {"$pull": {"admin_emails": target["email"]}})
+    return {"ok": True, "role": role}
+
+
 @api.get("/admin/orders")
 async def admin_list_orders(admin: dict = Depends(get_admin_user)):
     rows = await db.orders.find({}).sort("created_at", -1).to_list(2000)
@@ -535,28 +555,36 @@ app.add_middleware(
 async def startup():
     await db.users.create_index("email", unique=True)
     await db.accounts.create_index([("platform", 1), ("country_code", 1), ("status", 1)])
-    settings = await get_settings()
-    admin_email = os.environ.get("ADMIN_EMAIL", "admin@vaultstore.com").lower()
-    admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
-    existing = await db.users.find_one({"email": admin_email})
-    if existing is None:
-        await db.users.insert_one({
-            "_id": str(uuid.uuid4()),
-            "email": admin_email,
-            "name": "Vault Admin",
-            "password_hash": hash_password(admin_password),
-            "role": "admin",
-            "wallet_inr": 0.0,
-            "bot_code": str(random.randint(100000, 999999)),
-            "telegram_chat_id": None,
-            "banned": False,
-            "created_at": now_iso(),
-        })
-        logger.info("Seeded admin user %s", admin_email)
-    elif not verify_password(admin_password, existing["password_hash"]):
-        await db.users.update_one({"email": admin_email}, {"$set": {"password_hash": hash_password(admin_password), "role": "admin"}})
-    if admin_email not in [e.lower() for e in settings.get("admin_emails", [])]:
-        await db.settings.update_one({"_id": "global"}, {"$addToSet": {"admin_emails": admin_email}})
+    await get_settings()
+    admin_accounts = [
+        (os.environ.get("ADMIN_EMAIL", "admin@vaultstore.com"), os.environ.get("ADMIN_PASSWORD", "admin123"), "Vault Admin"),
+    ]
+    if os.environ.get("ADMIN2_EMAIL"):
+        admin_accounts.append((os.environ["ADMIN2_EMAIL"], os.environ.get("ADMIN2_PASSWORD", "admin123"), "Raj Thakur"))
+
+    for email, password, name in admin_accounts:
+        email = email.lower()
+        existing = await db.users.find_one({"email": email})
+        if existing is None:
+            await db.users.insert_one({
+                "_id": str(uuid.uuid4()),
+                "email": email,
+                "name": name,
+                "password_hash": hash_password(password),
+                "role": "admin",
+                "wallet_inr": 0.0,
+                "bot_code": str(random.randint(100000, 999999)),
+                "telegram_chat_id": None,
+                "banned": False,
+                "created_at": now_iso(),
+            })
+            logger.info("Seeded admin user %s", email)
+        else:
+            updates = {"role": "admin"}
+            if not verify_password(password, existing["password_hash"]):
+                updates["password_hash"] = hash_password(password)
+            await db.users.update_one({"email": email}, {"$set": updates})
+        await db.settings.update_one({"_id": "global"}, {"$addToSet": {"admin_emails": email}})
 
 
 @app.on_event("shutdown")

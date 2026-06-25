@@ -12,19 +12,19 @@
         --card-foreground: 0 0% 98%;
         --popover: 0 0% 4%;
         --popover-foreground: 0 0% 98%;
-        --primary: 160 84% 39%;
+        --primary: 24 95% 53%;
         --primary-foreground: 0 0% 0%;
         --secondary: 240 4% 10%;
         --secondary-foreground: 0 0% 98%;
         --muted: 240 4% 12%;
         --muted-foreground: 215 14% 55%;
-        --accent: 160 84% 39%;
+        --accent: 24 95% 53%;
         --accent-foreground: 0 0% 0%;
         --destructive: 350 75% 55%;
         --destructive-foreground: 0 0% 98%;
         --border: 240 5% 15%;
         --input: 240 5% 13%;
-        --ring: 160 84% 39%;
+        --ring: 24 95% 53%;
         --radius: 0.25rem;
     }
 }
@@ -46,14 +46,14 @@ body {
 .font-data { font-family: 'JetBrains Mono', monospace; }
 
 ::selection {
-    background: hsl(160 84% 39% / 0.3);
+    background: hsl(24 95% 53% / 0.3);
     color: #fff;
 }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: #0a0a0a; }
 ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 0; }
-::-webkit-scrollbar-thumb:hover { background: #10b981; }
+::-webkit-scrollbar-thumb:hover { background: #f97316; }
 
 .grid-bg {
     background-image:
@@ -62,10 +62,10 @@ body {
     background-size: 40px 40px;
 }
 
-.glow-emerald { box-shadow: 0 0 18px rgba(16,185,129,0.25); }
+.glow-emerald { box-shadow: 0 0 18px rgba(249,115,22,0.3); }
 
 @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
-.cursor-blink::after { content: '_'; animation: blink 1s step-end infinite; color: #10b981; }
+.cursor-blink::after { content: '_'; animation: blink 1s step-end infinite; color: #f97316; }
 
 @keyframes fade-up {
     from { opacity: 0; transform: translateY(16px); }
