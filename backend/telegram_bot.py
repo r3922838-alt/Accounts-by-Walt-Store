@@ -261,8 +261,9 @@ async def do_purchase(q, user, platform, cc):
             [InlineKeyboardButton("⚡ Get Live OTP", callback_data=f"otp|{order['id']}")],
             [InlineKeyboardButton("⬅️ Main Menu", callback_data="menu")],
         ])
+        twofa = f"\n🔐 2FA Password: `{order['two_fa_password']}`" if order.get("two_fa_password") else ""
         await q.edit_message_text(
-            f"✅ *Purchase complete!*\n\n📱 Account: `{order.get('phone_number','—')}`\n\n"
+            f"✅ *Purchase complete!*\n\n📱 Account: `{order.get('phone_number','—')}`{twofa}\n\n"
             "Trigger login on the account, then tap *Get Live OTP* to read the code.",
             parse_mode=ParseMode.MARKDOWN, reply_markup=kb,
         )

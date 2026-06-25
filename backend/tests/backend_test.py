@@ -435,3 +435,172 @@ class TestAdmin2AndRoleToggle:
         r = requests.post(f"{API}/admin/users/no-such-id/role",
                           headers=admin_headers, json={"role": "user"}, timeout=10)
         assert r.status_code == 404
+
+
+# ---------------- New: OTP graceful failure + 2FA password ----------------
+class TestOTPGracefulAndTwoFA:
+    """Iteration 3 — bug fix + new 2FA feature.
+
+    1) OTP fetch must NOT 500 or surface 'unpack requires a buffer' for bad
+       session strings (both random garbage AND a Telethon-looking short string).
+       Must return graceful 502 with readable detail.
+    2) Admin can store two_fa_password on a stock account → has_2fa=true.
+    3) Buying telegram exposes two_fa_password on order; manual hides until
+       delivered, then exposed.
+    """
+
+    def test_invalid_session_returns_graceful_502_not_500(self, admin_headers, buyer_headers):
+        # Admin adds a telegram stock with totally garbage session string
+        a = requests.post(f"{API}/admin/accounts", headers=admin_headers, json={
+            "platform": "telegram", "country_code": "Z1", "country_name": "BadLand1",
+            "price_inr": 1.0, "phone_number": "+99900000001",
+            "session_string": "NotARealSession123",
+            "two_fa_password": "MyCloudPass99",
+            "description": "TEST_otp_invalid",
+        }, timeout=15)
+        assert a.status_code == 200, a.text
+        aid = a.json()["id"]
+        try:
+            p = requests.post(f"{API}/purchase", headers=buyer_headers,
+                              json={"platform": "telegram", "country_code": "Z1"}, timeout=20)
+            assert p.status_code == 200, p.text
+            order = p.json()["order"]
+            oid = order["id"]
+            assert order["status"] == "awaiting_otp"
+            # The order MUST include two_fa_password (instant telegram exposes it immediately)
+            assert order.get("two_fa_password") == "MyCloudPass99", (
+                f"two_fa_password missing on telegram order: {order}"
+            )
+
+            # Hit OTP fetch — MUST be a graceful 502, NOT 500, NOT raw unpack error
+            for _ in range(2):  # repeat to confirm backend stays healthy
+                r = requests.post(f"{API}/orders/{oid}/otp", headers=buyer_headers, timeout=45)
+                assert r.status_code == 502, f"expected 502, got {r.status_code}: {r.text[:200]}"
+                detail = ""
+                try:
+                    detail = (r.json().get("detail") or "")
+                except Exception:
+                    detail = r.text or ""
+                # Must NOT leak the pyrogram unpack crash
+                assert "unpack requires a buffer" not in detail.lower(), (
+                    f"Raw unpack error leaked into response: {detail}"
+                )
+                # Should be human-readable, mentioning session
+                assert detail, "detail should not be empty"
+                assert any(w in detail.lower() for w in ("session", "invalid", "expired", "not configured")), (
+                    f"detail not user-friendly: {detail}"
+                )
+
+            # Health check: API still responsive
+            h = requests.get(f"{API}/", timeout=10)
+            assert h.status_code == 200
+        finally:
+            requests.delete(f"{API}/admin/accounts/{aid}", headers=admin_headers, timeout=15)
+
+    def test_telethon_short_session_returns_graceful_502(self, admin_headers, buyer_headers):
+        # Telethon-looking but truncated/invalid string (no panic, graceful 502)
+        a = requests.post(f"{API}/admin/accounts", headers=admin_headers, json={
+            "platform": "telegram", "country_code": "Z2", "country_name": "BadLand2",
+            "price_inr": 1.0, "phone_number": "+99900000002",
+            "session_string": "1BVtsOHIBu_shortinvalid",
+            "description": "TEST_otp_telethon_short",
+        }, timeout=15)
+        assert a.status_code == 200, a.text
+        aid = a.json()["id"]
+        try:
+            p = requests.post(f"{API}/purchase", headers=buyer_headers,
+                              json={"platform": "telegram", "country_code": "Z2"}, timeout=20)
+            assert p.status_code == 200, p.text
+            oid = p.json()["order"]["id"]
+            r = requests.post(f"{API}/orders/{oid}/otp", headers=buyer_headers, timeout=45)
+            assert r.status_code == 502, f"expected 502, got {r.status_code}: {r.text[:200]}"
+            detail = ""
+            try:
+                detail = r.json().get("detail") or ""
+            except Exception:
+                detail = r.text or ""
+            assert "unpack requires a buffer" not in detail.lower(), detail
+        finally:
+            requests.delete(f"{API}/admin/accounts/{aid}", headers=admin_headers, timeout=15)
+
+    def test_admin_list_accounts_returns_has_2fa_flag(self, admin_headers):
+        a = requests.post(f"{API}/admin/accounts", headers=admin_headers, json={
+            "platform": "telegram", "country_code": "Z3", "country_name": "TwoFAland",
+            "price_inr": 1.0, "phone_number": "+99900000003",
+            "session_string": "fake_session_for_2fa_flag_test",
+            "two_fa_password": "MyCloudPass99",
+            "description": "TEST_2fa_flag",
+        }, timeout=15)
+        assert a.status_code == 200, a.text
+        aid = a.json()["id"]
+        try:
+            lst = requests.get(f"{API}/admin/accounts", headers=admin_headers, timeout=15)
+            assert lst.status_code == 200
+            row = next((x for x in lst.json()["accounts"] if x["id"] == aid), None)
+            assert row is not None
+            assert row["has_2fa"] is True, f"has_2fa expected True, got: {row}"
+            assert row["has_session"] is True
+        finally:
+            requests.delete(f"{API}/admin/accounts/{aid}", headers=admin_headers, timeout=15)
+
+    def test_account_without_2fa_returns_has_2fa_false(self, admin_headers):
+        a = requests.post(f"{API}/admin/accounts", headers=admin_headers, json={
+            "platform": "telegram", "country_code": "Z4", "country_name": "No2FA",
+            "price_inr": 1.0, "phone_number": "+99900000004",
+            "session_string": "fake_session_no_2fa",
+            "description": "TEST_no_2fa",
+        }, timeout=15)
+        aid = a.json()["id"]
+        try:
+            lst = requests.get(f"{API}/admin/accounts", headers=admin_headers, timeout=15)
+            row = next(x for x in lst.json()["accounts"] if x["id"] == aid)
+            assert row["has_2fa"] is False
+        finally:
+            requests.delete(f"{API}/admin/accounts/{aid}", headers=admin_headers, timeout=15)
+
+    def test_manual_purchase_hides_two_fa_until_delivered(self, admin_headers, buyer_headers):
+        # Manual platform with a 2FA value set — must be HIDDEN pre-delivery
+        a = requests.post(f"{API}/admin/accounts", headers=admin_headers, json={
+            "platform": "instagram", "country_code": "Z5", "country_name": "ManualTwoFA",
+            "price_inr": 1.0, "login_data": "user:secret",
+            "two_fa_password": "ShouldStayHidden",
+            "description": "TEST_manual_2fa",
+        }, timeout=15)
+        assert a.status_code == 200
+        aid = a.json()["id"]
+        try:
+            p = requests.post(f"{API}/purchase", headers=buyer_headers,
+                              json={"platform": "instagram", "country_code": "Z5"}, timeout=15)
+            assert p.status_code == 200
+            order = p.json()["order"]
+            oid = order["id"]
+            assert order["method"] == "manual"
+            assert order["status"] == "manual_pending"
+            # Pre-delivery: both creds and 2FA hidden
+            assert order.get("login_data") is None
+            assert order.get("two_fa_password") is None, (
+                f"manual two_fa_password leaked pre-delivery: {order}"
+            )
+
+            # Verify GET /orders also hides
+            mo = requests.get(f"{API}/orders", headers=buyer_headers, timeout=15)
+            o = next(x for x in mo.json()["orders"] if x["id"] == oid)
+            assert o["two_fa_password"] is None
+            assert o["login_data"] is None
+
+            # Admin delivers
+            dlv = requests.post(f"{API}/admin/orders/{oid}/deliver", headers=admin_headers,
+                                json={"login_data": "user:secret"}, timeout=15)
+            assert dlv.status_code == 200
+
+            # Now buyer should see both
+            mo2 = requests.get(f"{API}/orders", headers=buyer_headers, timeout=15)
+            o2 = next(x for x in mo2.json()["orders"] if x["id"] == oid)
+            assert o2["status"] == "delivered"
+            assert o2["login_data"] == "user:secret"
+            assert o2["two_fa_password"] == "ShouldStayHidden", (
+                f"after delivery, two_fa expected 'ShouldStayHidden', got: {o2}"
+            )
+        finally:
+            requests.delete(f"{API}/admin/accounts/{aid}", headers=admin_headers, timeout=15)
+

@@ -136,7 +136,7 @@ function StockTab() {
 }
 
 function StockForm({ onClose, onSaved }) {
-  const [f, setF] = useState({ platform: "telegram", country_code: "", country_name: "", price_inr: "", phone_number: "", login_data: "", session_string: "", description: "" });
+  const [f, setF] = useState({ platform: "telegram", country_code: "", country_name: "", price_inr: "", phone_number: "", login_data: "", session_string: "", two_fa_password: "", description: "" });
   const [busy, setBusy] = useState(false);
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
   const isTg = f.platform === "telegram";
@@ -173,9 +173,9 @@ function StockForm({ onClose, onSaved }) {
           <Inp label={isTg ? "Account Phone Number (delivered to buyer)" : "Phone / Label (optional)"} value={f.phone_number} onChange={(v) => set("phone_number", v)} testid="form-phone" placeholder="+1 555 000 1111" />
           {isTg ? (
             <div>
-              <label className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Telethon Session String</label>
-              <textarea value={f.session_string} onChange={(e) => set("session_string", e.target.value)} data-testid="form-session" rows={3} placeholder="1ApWap...session string" className="w-full px-3 py-2 bg-input border border-border rounded-sm font-data text-xs focus:border-primary outline-none" />
-              <p className="text-xs text-slate-600 mt-1">Used to fetch the live login OTP for the buyer.</p>
+              <label className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Session String (Telethon or Pyrogram)</label>
+              <textarea value={f.session_string} onChange={(e) => set("session_string", e.target.value)} data-testid="form-session" rows={3} placeholder="1ApWap... (Telethon) or BQ... (Pyrogram)" className="w-full px-3 py-2 bg-input border border-border rounded-sm font-data text-xs focus:border-primary outline-none" />
+              <p className="text-xs text-slate-600 mt-1">Either format works — used to fetch the live login OTP for the buyer.</p>
             </div>
           ) : (
             <div>
@@ -183,6 +183,7 @@ function StockForm({ onClose, onSaved }) {
               <textarea value={f.login_data} onChange={(e) => set("login_data", e.target.value)} data-testid="form-logindata" rows={3} placeholder="username: ... password: ..." className="w-full px-3 py-2 bg-input border border-border rounded-sm font-data text-xs focus:border-primary outline-none" />
             </div>
           )}
+          <Inp label="2-Step Verification Password (optional)" value={f.two_fa_password} onChange={(v) => set("two_fa_password", v)} testid="form-2fa" placeholder="account cloud / 2FA password" />
           <button onClick={save} disabled={busy} data-testid="save-stock" className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-sm hover:bg-orange-400 transition-colors disabled:opacity-50">
             {busy ? "Saving…" : "Add to Inventory"}
           </button>

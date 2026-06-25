@@ -71,6 +71,15 @@ export default function Orders() {
                         </div>
                         <button onClick={() => copy(o.phone_number)} className="text-slate-400 hover:text-primary"><Copy className="w-4 h-4" /></button>
                       </div>
+                      {o.two_fa_password ? (
+                        <div className="flex items-center justify-between mb-3">
+                          <div>
+                            <p className="text-xs uppercase tracking-wider text-slate-500">2-Step Verification Password</p>
+                            <p className="font-data text-white" data-testid={`twofa-${o.id}`}>{o.two_fa_password}</p>
+                          </div>
+                          <button onClick={() => copy(o.two_fa_password)} className="text-slate-400 hover:text-primary"><Copy className="w-4 h-4" /></button>
+                        </div>
+                      ) : null}
                       {otp ? (
                         <div className="flex items-center justify-between bg-black border border-primary/30 rounded-sm p-3">
                           <span className="text-xs uppercase tracking-wider text-slate-500">Login Code</span>

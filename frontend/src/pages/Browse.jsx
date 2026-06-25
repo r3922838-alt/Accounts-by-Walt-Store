@@ -175,6 +175,12 @@ function PurchaseModal({ modal, order, buying, onConfirm, onClose }) {
               <p className="text-xs uppercase tracking-wider text-slate-500 mb-1 flex items-center gap-2"><Phone className="w-3 h-3" /> Account Number</p>
               <p className="font-data text-lg text-white">{order.phone_number || "—"}</p>
             </div>
+            {order.two_fa_password ? (
+              <div className="bg-card border border-border rounded-sm p-4">
+                <p className="text-xs uppercase tracking-wider text-slate-500 mb-1">2-Step Verification Password</p>
+                <p className="font-data text-lg text-white" data-testid="twofa-display">{order.two_fa_password}</p>
+              </div>
+            ) : null}
             {otp ? (
               <div className="text-center">
                 <p className="text-xs uppercase tracking-wider text-slate-500 mb-2">Live Login Code</p>

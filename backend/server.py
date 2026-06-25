@@ -149,6 +149,7 @@ class AccountIn(BaseModel):
     phone_number: Optional[str] = ""
     login_data: Optional[str] = ""
     session_string: Optional[str] = ""
+    two_fa_password: Optional[str] = ""
     description: Optional[str] = ""
 
 
@@ -309,6 +310,7 @@ async def purchase(body: dict, user: dict = Depends(get_current_user)):
         "phone_number": account.get("phone_number", ""),
         "login_data": account.get("login_data", "") if not is_instant else account.get("phone_number", ""),
         "session_string": account.get("session_string", "") if is_instant else "",
+        "two_fa_password": account.get("two_fa_password", ""),
         "otp_code": None,
         "created_at": now_iso(),
         "delivered_at": now_iso() if is_instant else None,
@@ -320,8 +322,10 @@ async def purchase(body: dict, user: dict = Depends(get_current_user)):
 def _order_public(o: dict) -> dict:
     # Hide manual credentials until the admin marks the order delivered.
     login_data = o.get("login_data")
+    two_fa = o.get("two_fa_password")
     if o.get("method") == "manual" and o.get("status") != "delivered":
         login_data = None
+        two_fa = None
     return {
         "id": o["_id"],
         "platform": o["platform"],
@@ -332,6 +336,7 @@ def _order_public(o: dict) -> dict:
         "status": o.get("status"),
         "phone_number": o.get("phone_number"),
         "login_data": login_data,
+        "two_fa_password": two_fa,
         "otp_code": o.get("otp_code"),
         "user_email": o.get("user_email"),
         "created_at": o.get("created_at"),
@@ -413,6 +418,7 @@ async def admin_list_accounts(admin: dict = Depends(get_admin_user)):
         "id": a["_id"], "platform": a["platform"], "country_code": a["country_code"],
         "country_name": a["country_name"], "price_inr": a["price_inr"], "status": a["status"],
         "phone_number": a.get("phone_number", ""), "has_session": bool(a.get("session_string")),
+        "has_2fa": bool(a.get("two_fa_password")),
         "created_at": a.get("created_at"),
     } for a in rows]}
 
@@ -431,6 +437,7 @@ async def admin_add_account(body: AccountIn, admin: dict = Depends(get_admin_use
         "phone_number": body.phone_number or "",
         "login_data": body.login_data or "",
         "session_string": body.session_string or "",
+        "two_fa_password": body.two_fa_password or "",
         "description": body.description or "",
         "status": "available",
         "created_at": now_iso(),
