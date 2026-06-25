@@ -1,5 +1,8 @@
 import os
 import re
+import logging
+
+logger = logging.getLogger("vault-otp")
 
 API_ID = int(os.environ["TELEGRAM_API_ID"]) if os.environ.get("TELEGRAM_API_ID") else None
 API_HASH = os.environ.get("TELEGRAM_API_HASH")
@@ -91,4 +94,6 @@ async def fetch_login_code(session_string: str):
 
     if connected:
         return None, "Connected, but no login code found yet. Trigger the login on the account, then retry."
-    return None, f"Could not open this session (invalid/expired session string). {last_err or ''}".strip()
+    if last_err:
+        logger.warning("OTP session open failed: %s", last_err)
+    return None, "Could not open this session (invalid or expired session string)."

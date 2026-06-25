@@ -481,14 +481,16 @@ class TestOTPGracefulAndTwoFA:
                     detail = (r.json().get("detail") or "")
                 except Exception:
                     detail = r.text or ""
-                # Must NOT leak the pyrogram unpack crash
-                assert "unpack requires a buffer" not in detail.lower(), (
-                    f"Raw unpack error leaked into response: {detail}"
-                )
-                # Should be human-readable, mentioning session
+                # Must NOT leak the pyrogram unpack crash internals
+                lower = detail.lower()
+                for bad in ("unpack", "buffer", "bytes"):
+                    assert bad not in lower, (
+                        f"Internal exception text leaked ({bad!r}) into response: {detail}"
+                    )
+                # Should be human-readable, the clean fix-message
                 assert detail, "detail should not be empty"
-                assert any(w in detail.lower() for w in ("session", "invalid", "expired", "not configured")), (
-                    f"detail not user-friendly: {detail}"
+                assert "Could not open this session (invalid or expired session string)." in detail, (
+                    f"expected clean fix message, got: {detail}"
                 )
 
             # Health check: API still responsive
@@ -519,7 +521,12 @@ class TestOTPGracefulAndTwoFA:
                 detail = r.json().get("detail") or ""
             except Exception:
                 detail = r.text or ""
-            assert "unpack requires a buffer" not in detail.lower(), detail
+            lower = detail.lower()
+            for bad in ("unpack", "buffer", "bytes"):
+                assert bad not in lower, f"Internal exception text leaked ({bad!r}): {detail}"
+            assert "Could not open this session (invalid or expired session string)." in detail, (
+                f"expected clean fix message, got: {detail}"
+            )
         finally:
             requests.delete(f"{API}/admin/accounts/{aid}", headers=admin_headers, timeout=15)
 
